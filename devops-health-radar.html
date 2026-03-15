@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevOps Health Radar Assessment</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --orange1: #F07A28; --orange2: #F4A020; --amber: #F5CE30;
+      --navy: #163440; --blueDeep: #1B4A5C; --steel: #2D6E8A;
+      --cyan: #2B8CAC; --teal: #2AABBC; --danger: #E8682C;
+      --paper: #F2F8FA; --line: #A8CBDA; --text: #334155;
+      --shadow: 0 10px 30px rgba(22,52,64,.08); --radius-xl: 28px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      color: var(--text);
+      background: linear-gradient(160deg, #fff 0%, var(--paper) 100%);
+    }
+
+    /* ── PAGE ── */
+    .page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    /* ── CARD BASE ── */
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ── EYEBROW ── */
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+    }
+    .header-logo img { height: 60px; width: auto; display: block; }
+    .header-right { text-align: right; }
+    .header-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--navy);
+      line-height: 1.15;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    /* ── TOP AREA: instructions + radar ── */
+    .top-area {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+    }
+
+    /* ── INSTRUCTIONS ── */
+    .instructions {
+      padding: 20px 24px;
+      font-size: 10.5px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .instructions h3 {
+      font-size: 11px;
+      color: var(--blueDeep);
+      margin: 12px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-weight: 700;
+    }
+    .instructions h3:first-child { margin-top: 0; }
+    .instructions p { margin-bottom: 6px; }
+    .instructions ul { margin: 4px 0 0 16px; }
+    .instructions li { margin-bottom: 2px; }
+
+    .maturity-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 10px;
+      font-size: 10px;
+    }
+    .maturity-table th {
+      background: var(--navy);
+      color: #fff;
+      padding: 6px 10px;
+      text-align: left;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 9.5px;
+    }
+    .maturity-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 5px 10px;
+      vertical-align: top;
+    }
+    .maturity-table tbody tr:last-child td { border-bottom: none; }
+    .maturity-table tbody tr:hover td { background: var(--paper); }
+
+    /* ── RADAR CHART ── */
+    .radar-wrap {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .radar-wrap canvas { max-width: 290px; max-height: 290px; }
+    .radar-hint {
+      margin-top: 10px;
+      font-size: 9.5px;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* ── META FIELDS ── */
+    .meta-fields {
+      padding: 18px 24px;
+      display: flex;
+      gap: 24px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .meta-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .meta-field-group.narrow { flex: 0 0 200px; }
+    .meta-field-group label {
+      font-weight: 700;
+      font-size: 10.5px;
+      color: var(--blueDeep);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .meta-fields input[type="text"],
+    .meta-fields input[type="date"] {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+      font-size: 13px;
+      padding: 9px 14px;
+      outline: none;
+      color: var(--navy);
+      font-family: inherit;
+      font-weight: 600;
+      transition: border-color .15s, box-shadow .15s;
+      width: 100%;
+    }
+    .meta-fields input:focus {
+      border-color: var(--teal);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(42,171,188,.12);
+    }
+
+    /* ── ASSESSMENT TABLE CARD ── */
+    .assessment-table-wrap { overflow: hidden; }
+    .assessment-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      table-layout: fixed;
+    }
+    .col-aspecto    { width: 88px;  }
+    .col-atividade  { width: 128px; }
+    .col-complement { width: 128px; }
+    .col-criterios  { width: auto;  }
+    .col-pontuacao  { width: 72px;  }
+    .col-comments   { width: 118px; }
+
+    .assessment-table thead th {
+      background: var(--navy);
+      color: #fff;
+      padding: 9px 8px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-header td {
+      background: linear-gradient(90deg, var(--blueDeep) 0%, var(--steel) 100%);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 8px 14px;
+      text-align: center;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .aspecto-cell {
+      background: #E5F5F7;
+      font-weight: 700;
+      color: var(--blueDeep);
+      text-align: center;
+      vertical-align: middle;
+      padding: 6px 4px;
+      border-right: 2px solid var(--line);
+      font-size: 10px;
+      line-height: 1.35;
+    }
+
+    .assessment-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 5px 8px;
+      vertical-align: top;
+    }
+    .assessment-table tr:nth-child(even) td:not(.aspecto-cell) { background: var(--paper); }
+    .assessment-table tr:nth-child(odd)  td:not(.aspecto-cell) { background: #fff; }
+
+    .atividade-cell .title {
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+    .atividade-cell .subtitle {
+      font-size: 9px;
+      color: #64748b;
+      font-style: italic;
+      line-height: 1.4;
+    }
+    .complement-cell { font-size: 10px; color: var(--text); line-height: 1.4; }
+
+    .criterios-cell { font-size: 9.5px; line-height: 1.45; color: var(--text); }
+    .criterios-cell .nivel-label { font-weight: 700; color: var(--blueDeep); }
+    .criterios-cell p { margin-bottom: 3px; }
+
+    .pontuacao-cell { text-align: center; vertical-align: middle; }
+    .score-input {
+      width: 52px;
+      height: 36px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+      outline: none;
+      font-family: inherit;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .score-input:focus {
+      border-color: var(--orange1);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(240,122,40,.12);
+    }
+
+    .comments-textarea {
+      width: 100%;
+      min-height: 60px;
+      font-size: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 8px;
+      resize: vertical;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--paper);
+      transition: border-color .15s;
+    }
+    .comments-textarea:focus { outline: none; border-color: var(--teal); }
+
+    /* ── FOOTER ── */
+    .footer {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 12px 28px;
+      font-size: 13px;
+      font-weight: 800;
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      font-family: inherit;
+      transition: transform .15s ease, box-shadow .15s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-print   { background: var(--navy);  color: #fff; box-shadow: 0 8px 20px rgba(22,52,64,.22); }
+    .btn-orange  { background: linear-gradient(135deg, var(--orange1), var(--orange2)); color: #fff; box-shadow: 0 8px 20px rgba(240,122,40,.28); }
+    .btn-reset   { background: #fff; color: var(--blueDeep); border: 1px solid var(--line); }
+
+    /* ── SCORE BADGE ── */
+    .score-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .score-1 { background: #FCE8DE; color: #B84020; }
+    .score-2 { background: #FEF0E4; color: #9A4C18; }
+    .score-3 { background: #FEF8D8; color: #7A6000; }
+    .score-4 { background: #D8EFF4; color: #1B5E6B; }
+    .score-5 { background: #C8E4EA; color: #163440; }
+
+    /* ── ANALYSIS SECTION ── */
+    .analysis-section { padding: 24px; }
+    .analysis-section h2 {
+      font-size: 16px;
+      color: var(--navy);
+      font-weight: 900;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .analysis-section h2::before {
+      content: '';
+      display: block;
+      width: 4px;
+      height: 22px;
+      background: var(--orange1);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .analysis-block { margin-bottom: 24px; }
+    .analysis-block h3 {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(90deg, var(--navy), var(--blueDeep));
+      padding: 10px 16px;
+      margin-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .analysis-block-body {
+      border: 1px solid var(--line);
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+      padding: 16px;
+      background: var(--paper);
+    }
+
+    /* Consolidation table */
+    .consolidation-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .consolidation-table th {
+      background: var(--navy);
+      color: #fff;
+      padding: 7px 12px;
+      text-align: left;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+    .consolidation-table td {
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .consolidation-table tr:nth-child(even) td { background: #E4F2F6; }
+    .consolidation-table tr:nth-child(odd)  td { background: #fff; }
+    .consolidation-table .section-sep td {
+      background: #E5F5F7 !important;
+      font-weight: 700;
+      color: var(--blueDeep);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+    }
+    .consolidation-table .avg-row td {
+      background: var(--navy) !important;
+      color: #fff !important;
+      font-weight: 700;
+    }
+
+    /* Score bar */
+    .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+    .score-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .score-bar-fill { height: 100%; border-radius: 999px; transition: width .3s; }
+    .bar-1 { background: #E8682C; }
+    .bar-2 { background: #F07A28; }
+    .bar-3 { background: #F5CE30; }
+    .bar-4 { background: #2B8CAC; }
+    .bar-5 { background: #163440; }
+    .score-val { font-weight: 800; font-size: 13px; min-width: 20px; text-align: right; }
+    .score-na  { color: #94a3b8; font-style: italic; font-size: 11px; }
+
+    /* Pill badges */
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-critical  { background: #FCE8DE; color: #B84020; border: 1px solid #E8682C; }
+    .pill-warning   { background: #FEF0E4; color: #9A4C18; border: 1px solid #F07A28; }
+    .pill-moderate  { background: #FEF8D8; color: #7A6000; border: 1px solid #F5CE30; }
+    .pill-ok        { background: #D8EFF4; color: #1B5E6B; border: 1px solid #2B8CAC; }
+    .pill-excellent { background: #C8E4EA; color: #163440; border: 1px solid #2D6E8A; }
+
+    /* Analysis cards */
+    .analysis-cards { display: flex; flex-direction: column; gap: 12px; }
+    .analysis-card {
+      border-left: 4px solid #E8682C;
+      background: #fff;
+      border-radius: 0 14px 14px 0;
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+    }
+    .analysis-card.score-2 { border-left-color: #F07A28; }
+    .analysis-card.score-3 { border-left-color: #F5CE30; }
+    .analysis-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .analysis-card-title  { font-weight: 800; font-size: 12.5px; color: var(--navy); }
+    .analysis-card-section { font-size: 10px; color: #64748b; font-style: italic; }
+    .analysis-card-body { font-size: 11px; line-height: 1.55; color: var(--text); }
+    .analysis-card-body strong { color: var(--blueDeep); }
+
+    /* Proposals */
+    .proposal-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .proposal-card-header {
+      background: linear-gradient(135deg, var(--navy), var(--blueDeep));
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .proposal-card-header .activity-name { font-weight: 800; font-size: 12.5px; }
+    .proposal-card-header .section-tag {
+      font-size: 9.5px;
+      background: rgba(255,255,255,.18);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .proposal-card-body { padding: 12px 16px; }
+    .proposal-current {
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      background: var(--paper);
+      border-radius: 10px;
+      border-left: 3px solid #94a3b8;
+    }
+    .proposal-actions { margin: 0; padding: 0; list-style: none; }
+    .proposal-actions li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .proposal-actions li:last-child { border-bottom: none; }
+    .proposal-actions li::before {
+      content: '→';
+      color: var(--orange1);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .priority-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .pri-high   { background: #FCE8DE; color: #B84020; }
+    .pri-medium { background: #FEF0E4; color: #9A4C18; }
+    .pri-low    { background: #D8EFF4; color: #1B5E6B; }
+
+    .no-issues  { text-align: center; padding: 24px; color: var(--teal); font-weight: 800; font-size: 14px; }
+    .hint-text  { text-align: center; padding: 20px; color: #94a3b8; font-style: italic; font-size: 12px; }
+
+    @media print {
+      body { font-size: 9px; background: #fff; }
+      .page { padding: 10px; gap: 10px; }
+      .card { box-shadow: none; border-radius: 8px; }
+      .btn, .footer { display: none; }
+      .score-input { border: 1px solid #999; background: transparent; border-radius: 4px; }
+      .comments-textarea { border: 1px solid #999; border-radius: 4px; }
+      .radar-wrap canvas { max-width: 260px; max-height: 260px; }
+      .analysis-card, .proposal-card { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── HEADER ── -->
+  <div class="header card">
+    <div class="header-logo">
+      <img src="logo-adaptworks.svg" alt="adaptworks – Emphasys Group">
+    </div>
+    <div class="header-right">
+      <div class="eyebrow">Avaliação de Maturidade</div>
+      <div class="header-title">DevOps Health Radar</div>
+      <div class="header-sub">Assessment</div>
+    </div>
+  </div>
+
+  <!-- ── TOP AREA ── -->
+  <div class="top-area">
+
+    <!-- INSTRUCTIONS -->
+    <div class="instructions card">
+      <h3>Instruções</h3>
+      <p>Analise cada atividade com base na maturidade descrita e selecione a pontuação correspondente.</p>
+      <p>Consulte os critérios abaixo para identificar, avaliar e selecionar o nível de maturidade mais adequado à realidade atual da sua equipe em cada atividade — sendo <strong>1 = Inicial</strong> e <strong>5 = Excelência em Engenharia</strong>.</p>
+
+      <h3 style="margin-top:8px;">Critérios de Maturidade</h3>
+      <table class="maturity-table">
+        <thead>
+          <tr>
+            <th>Nível</th>
+            <th>Nome</th>
+            <th>Descrição</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1</strong></td>
+            <td>Inicial</td>
+            <td>Processos ad hoc, sem padronização. Execução manual e dependente de indivíduos.</td>
+          </tr>
+          <tr>
+            <td><strong>2</strong></td>
+            <td>Fundação Técnica</td>
+            <td>Práticas básicas estabelecidas. Automação parcial com alguma consistência.</td>
+          </tr>
+          <tr>
+            <td><strong>3</strong></td>
+            <td>Abordagem Consistente</td>
+            <td>Processos documentados e seguidos pela maioria. Métricas básicas coletadas.</td>
+          </tr>
+          <tr>
+            <td><strong>4</strong></td>
+            <td>Alta Eficiência Operacional</td>
+            <td>Automação abrangente, feedback rápido e melhoria contínua ativa.</td>
+          </tr>
+          <tr>
+            <td><strong>5</strong></td>
+            <td>Excelência em Engenharia</td>
+            <td>Práticas otimizadas, experimentação contínua e referência organizacional.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Processo de Pontuação</h3>
+      <p>Em caso de dúvida, avalie o nível mais baixo que se aplica. Marque a pontuação que melhor reflete a situação <em>atual</em>, não a desejada.</p>
+      <p>Cada coluna está organizada em quatro áreas-chave:</p>
+      <ul style="margin-left:14px; margin-top:4px; font-size:10px; line-height:1.6;">
+        <li><strong>Continuous Integration</strong></li>
+        <li><strong>Continuous Deployment</strong></li>
+        <li><strong>Release on Demand</strong></li>
+      </ul>
+    </div>
+
+    <!-- RADAR CHART -->
+    <div class="radar-wrap card">
+      <div class="eyebrow" style="margin-bottom:12px;">Radar de Maturidade</div>
+      <canvas id="radarChart"></canvas>
+      <p class="radar-hint">Gráfico atualizado automaticamente conforme as pontuações</p>
+    </div>
+  </div>
+
+  <!-- ── META FIELDS ── -->
+  <div class="meta-fields card">
+    <div class="meta-field-group">
+      <label for="artName">Agile Release Train Name</label>
+      <input type="text" id="artName" placeholder="Ex.: ART Plataforma Digital" />
+    </div>
+    <div class="meta-field-group narrow">
+      <label for="assessmentDate">Data</label>
+      <input type="date" id="assessmentDate" />
+    </div>
+  </div>
+
+  <!-- ── ASSESSMENT TABLE ── -->
+  <div class="card assessment-table-wrap">
+  <table class="assessment-table" id="assessmentTable">
+    <thead>
+      <tr>
+        <th class="col-aspecto">Aspecto</th>
+        <th class="col-atividade">Atividade</th>
+        <th class="col-complement">Complemento</th>
+        <th class="col-criterios">Critérios</th>
+        <th class="col-pontuacao">Pontuação</th>
+        <th class="col-comments">Comentários</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <!-- ════════════════════════════════════════════
+           CONTINUOUS INTEGRATION
+           ════════════════════════════════════════════ -->
+      <tr class="section-header">
+        <td colspan="6">Continuous Integration</td>
+      </tr>
+
+      <!-- CI-1: Develop -->
+      <tr>
+        <td class="aspecto-cell" rowspan="5">
+          Continuous<br>Integration<br><br>
+          <em style="font-size:9px;font-weight:400;">(Utiliza e melhora<br>aceleração, preparação<br>e implementação)</em>
+        </td>
+        <td class="atividade-cell">
+          <div class="title">Develop</div>
+          <div class="subtitle">Transformar funcionalidades em produtos de software rapidamente</div>
+        </td>
+        <td class="complement-cell">
+          Avaliar a capacidade da equipe de definir e implementar Pipelines de forma rápida e confiável, adotando as melhores práticas e integrando os padrões de qualidade ao longo das etapas do processo.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> O time não utiliza um pipeline estruturado; deploys são manuais. Não há controle de versão ou ramificação padronizado. Membros dependem de configurações locais.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Repositório de código compartilhado existe. Pipelines básicos de CI foram criados, com build e alguns testes automatizados. Ramificação (branching) parcialmente padronizada.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Pipelines de CI executados a cada commit. Revisões de código (code review) são práticas estabelecidas. Cobertura de testes é medida e acompanhada.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Feature flags e trunk-based development adotados. Lead time de commit para produção menor que 1 hora. Análise estática de código integrada ao pipeline.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Pipeline totalmente otimizado com feedback em minutos. Experimentação contínua e métricas avançadas de fluxo são usadas para melhoria. Referência interna de práticas.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="ci-develop" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CI-2: Build -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Build</div>
+          <div class="subtitle">Integrar continuamente com frequência e manter estabilidade técnica</div>
+        </td>
+        <td class="complement-cell">
+          Avaliar a capacidade da equipe de manter o sistema continuamente integrado e em condições estáveis de produção, garantindo a execução de testes unitários e outras validações a cada integração de código para prevenção de problemas.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Integrações ocorrem raramente, causando conflitos frequentes. Build é executado manualmente por um único responsável. Falhas de build não são tratadas com prioridade.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Compilações automatizadas por pelo menos um pipeline. Testes básicos (unitários) são executados. Taxas de sucesso de build são monitoradas informalmente.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Todos os commits disparam build automático. Política de "build verde primeiro" amplamente adotada. Testes unitários e de integração cobrindo módulos principais.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Build em menos de 10 minutos. Feedback imediato ao desenvolvedor em caso de falha. Cobertura de testes acima de 80%. Artefatos versionados e imutáveis.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Build otimizado com paralelização e caching. Zero tolerância a builds quebrados. Pipelines de múltiplos estágios com validação completa. Melhoria contínua dos tempos de build.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="ci-build" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CI-3: Test End-to-End -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Test End-to-End</div>
+          <div class="subtitle">Validar funcionalidades em ambientes semelhantes à produção</div>
+        </td>
+        <td class="complement-cell">
+          Ajudar a eficiência da sua equipe em testar condições, de ponta a ponta em ambientes semelhantes aos de produção. Inclui testes funcionais, testes de integração, testes de aceitação e de regressão — e o tempo de recuperação quando falhas ocorrem.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Testes E2E manuais, esporádicos e sem cobertura sistematizada. Ambientes de teste divergem significativamente de produção. Bugs são encontrados principalmente em produção.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Ambiente de homologação disponível. Testes E2E parcialmente automatizados para fluxos críticos. Execução de testes antes de cada release.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Ambientes paritários (parity) com produção. Suíte de testes E2E automatizada cobrindo cenários principais. Resultado dos testes é gate para promoção entre ambientes.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Testes E2E integrados ao pipeline de CI/CD. Execução paralela reduz tempo total. Dados de teste sintéticos gerenciados. Testes de contrato (contract testing) em uso.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Pirâmide de testes otimizada com E2E focados em fluxos críticos. Shift-left testing consolidado. Ambiente efêmero por PR. Qualidade como responsabilidade de toda a equipe.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="ci-test" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CI-4: Stage -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Stage</div>
+          <div class="subtitle">Disponibilizar versão funcional anterior à produção</div>
+        </td>
+        <td class="complement-cell">
+          O Stage (pré-produção) é o ambiente mais próximo do real, a fim que os candidatos a Engenharia / Homologação e conformidades de produção para avaliação antes da implementação em produção.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Não há ambiente de staging. Validações finais ocorrem diretamente em produção ou em ambiente muito diferente do real.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Ambiente de staging existe, mas com configurações divergentes de produção. Promoção de artefatos feita manualmente com etapas não documentadas.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Staging é paridade com produção para componentes principais. Processo de promoção documentado e seguido. Testes de aceitação executados sistematicamente neste ambiente.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Ambiente provisionado via IaC, idêntico à produção. Promoção automática via pipeline após aprovação dos testes. Dados de staging anonimizados a partir de produção.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Staging totalmente automatizado com validações de segurança, performance e compliance. Blue/green ou canary releases testados em staging antes de produção.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="ci-stage" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CI-5: Confiabilidade da Integração -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Confiabilidade da Integração</div>
+          <div class="subtitle">Continuação e integração de ciclos de melhoria no fluxo</div>
+        </td>
+        <td class="complement-cell">
+          Validar, monitorar e identificar anomalias de métricas no fluxo contínuo de integração, garantindo visibilidade sobre o estado real do pipeline e a saúde técnica do produto.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Sem métricas de confiabilidade do pipeline. Falhas de integração são descobertas tardiamente. Não há rastreabilidade entre commits e deploys.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Taxa de sucesso de build e tempo de ciclo começam a ser coletados. Alertas básicos de falha existem. Revisões informais de pipeline ocorrem ocasionalmente.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> DORA metrics básicas (deployment frequency, lead time) são medidas. Dashboard de CI disponível para a equipe. Retrospectivas incluem revisão de métricas de pipeline.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Todas as DORA metrics rastreadas. SLOs para o pipeline definidos e monitorados. Análise de causa raiz estruturada para falhas recorrentes. Trend analysis ativo.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Métricas preditivas e alertas proativos. Melhoria contínua do pipeline orientada por dados. Benchmarking interno e externo das métricas de fluxo.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="ci-reliability" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+
+      <!-- ════════════════════════════════════════════
+           CONTINUOUS DEPLOYMENT
+           ════════════════════════════════════════════ -->
+      <tr class="section-header">
+        <td colspan="6">Continuous Deployment</td>
+      </tr>
+
+      <!-- CD-1: Deploy -->
+      <tr>
+        <td class="aspecto-cell" rowspan="5">
+          Continuous<br>Deployment<br><br>
+          <em style="font-size:9px;font-weight:400;">(Implementar<br>implantação segura<br>e frequente)</em>
+        </td>
+        <td class="atividade-cell">
+          <div class="title">Deploy</div>
+          <div class="subtitle">Implantar em produção com segurança e frequência</div>
+        </td>
+        <td class="complement-cell">
+          A implantação contínua deve ser realizada de forma confiável e frequente. Avaliar a capacidade de entregar valor ao usuário final com velocidade, segurança e rastreabilidade completa de cada deploy realizado.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Deploys manuais, raros e de alto risco. Janelas de manutenção longas necessárias. Rollback manual e sem procedimento documentado. Equipe teme o processo de deploy.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Scripts de deploy básicos existem. Deploys ocorrem mensalmente ou por sprint. Checklist de deploy documentado. Rollback possível, mas manual e demorado.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Pipeline de deploy automatizado para produção. Deploys semanais ou mais frequentes. Aprovações formais integradas ao pipeline. Rollback automatizado disponível.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Deploy sob demanda com aprovação one-click ou totalmente automatizado. Múltiplos deploys por semana. Blue/green ou canary deployments em uso. MTTR baixo.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Deploy contínuo (CD) com validação automática pós-deploy. Múltiplos deploys por dia. Zero-downtime garantido. Experimentação em produção com feature flags avançados.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="cd-deploy" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CD-2: Verify -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Verify</div>
+          <div class="subtitle">Confirmar que o ambiente em produção corresponde ao planejado</div>
+        </td>
+        <td class="complement-cell">
+          Confirmar que o ambiente após o deploy está funcionando conforme o esperado, com todas as configurações, integrações e dependências corretas, e que os critérios de aceitação técnicos foram atendidos.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Verificação pós-deploy manual e inconsistente. Problemas descobertos pelos usuários. Sem testes de fumaça (smoke tests) estruturados. Alta taxa de rollback emergencial.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Smoke tests manuais executados após deploy. Checklist de verificação documentado. Monitoramento básico de disponibilidade ativo.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Smoke tests automatizados pós-deploy. Healthchecks de endpoints críticos monitorados. Alertas configurados para anomalias imediatamente após deploy.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Suite completa de testes de verificação automática pós-deploy. Comparação automática de métricas pré e pós deploy. Gate automático de rollback se métricas degradam.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Verificação inteligente com análise de anomalias baseada em ML. Progressive delivery com validação contínua. Confiança total na automação de verificação.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="cd-verify" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CD-3: Monitor -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Monitor</div>
+          <div class="subtitle">Antecipar e corrigir problemas em produção continuamente</div>
+        </td>
+        <td class="complement-cell">
+          Antecipar os comportamentos inadequados nos lotes e transações completas de seu produto, tratando as não conformidades de forma eficaz. Manter a visibilidade da saúde do sistema e identificar degradações antes que impactem os usuários.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Monitoramento ausente ou limitado a checks de disponibilidade. Incidentes descobertos por usuários. Sem logs estruturados ou centralizados. Alertas manuais ou inexistentes.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Monitoramento básico de infraestrutura (CPU, memória, disco). Logs centralizados para os principais serviços. Alertas para disponibilidade configurados. On-call informal definido.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Métricas de aplicação (latência, taxa de erros, throughput) monitoradas. Dashboards por serviço disponíveis. Alertas baseados em SLOs. On-call formal com runbooks.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Observabilidade completa (métricas, logs, traces correlacionados). SLOs e SLAs definidos e monitorados. MTTR menor que 30 minutos. Detecção proativa de anomalias.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> AIOps e detecção preditiva de falhas. Correlação automática de incidentes. Error budgets gerenciados ativamente. Cultura de SRE estabelecida com revisões de confiabilidade periódicas.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="cd-monitor" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CD-4: Respond -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Respond</div>
+          <div class="subtitle">Responder a incidentes e problemas de segurança</div>
+        </td>
+        <td class="complement-cell">
+          Responder a incidentes, situações críticas e problemas de segurança de forma estruturada, minimizando o impacto ao usuário e garantindo aprendizado organizacional a cada ocorrência.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Resposta a incidentes reativa e desorganizada. Sem processo formal de gestão de incidentes. Comunicação inconsistente durante crises. Pós-mortem inexistente.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Processo básico de incident management documentado. Responsáveis por on-call definidos. Comunicação de status básica para stakeholders. Pós-mortem realizado para incidentes maiores.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Severidade de incidentes categorizada (P1–P4). SLAs de resposta por severidade definidos. Status page pública ou interna ativa. Pós-mortem blameless para todos os P1/P2.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Runbooks automatizados para incidentes comuns. MTTR significativamente reduzido. Análise de causa raiz integrada ao backlog de melhoria. Simulações de incidentes (game days) regulares.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Auto-remediação para classes de incidentes conhecidos. Chaos engineering para validar resiliência. Cultura de aprendizado organizacional a partir de incidentes. Compartilhamento público de aprendizados.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="cd-respond" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- CD-5: Observability -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Observability</div>
+          <div class="subtitle">Incorporar e medir utilidades e identificar observabilidade</div>
+        </td>
+        <td class="complement-cell">
+          Incorporar e medir as utilidades e identificar utilidades de observabilidade para garantir visibilidade completa do comportamento do sistema em produção, permitindo diagnóstico rápido de qualquer problema.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Sem instrumentação de observabilidade. Diagnóstico de problemas depende de acesso direto ao servidor. Logs não estruturados e difíceis de pesquisar. Sem tracing distribuído.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Logs centralizados e pesquisáveis. Métricas básicas de sistema coletadas. Algum tracing manual implementado. Ferramentas de APM básicas em uso.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Os três pilares (logs, métricas, traces) implementados. Correlação entre os pilares possível via trace ID. Dashboards de serviço padronizados. SLIs instrumentados no código.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Observabilidade como código (IaC para instrumentação). Tracing distribuído cobrindo toda a cadeia de chamadas. Profiling contínuo em produção. Alertas baseados em sintomas, não causas.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Observabilidade nativa ao desenvolvimento (shift-left observability). Real User Monitoring (RUM) integrado. Análise de negócio derivada de dados de observabilidade. Otimização contínua baseada em insights.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="cd-observability" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+
+      <!-- ════════════════════════════════════════════
+           RELEASE ON DEMAND
+           ════════════════════════════════════════════ -->
+      <tr class="section-header">
+        <td colspan="6">Release on Demand</td>
+      </tr>
+
+      <!-- RoD-1: Release -->
+      <tr>
+        <td class="aspecto-cell" rowspan="6">
+          Release<br>on Demand<br><br>
+          <em style="font-size:9px;font-weight:400;">(Disponibilizar<br>funcionalidades em<br>fluxo contínuo)</em>
+        </td>
+        <td class="atividade-cell">
+          <div class="title">Release</div>
+          <div class="subtitle">Disponibilizar funcionalidades em produção em fluxo contínuo</div>
+        </td>
+        <td class="complement-cell">
+          A gestão assegura que os produtos são disponibilizados para as partes interessadas de maneira controlada, rastreada e auditável, com capacidade de ativar ou desativar funcionalidades sob demanda.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Releases ocorrem raramente, planejados com meses de antecedência. Big-bang deployments com alto risco. Sem capacidade de controlar ativação de features para subconjuntos de usuários.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Releases agendados por sprint ou mensalmente. Notas de release documentadas. Feature flags básicos utilizados para separar deploy de release. Processo de aprovação formal.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Releases desacoplados de deploys via feature toggles. Capacidade de ativar para % de usuários. Processo de release automatizado e auditável. Rollback de feature instantâneo.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Release on demand real: qualquer funcionalidade pode ser ativada/desativada em produção sem deploy. Releases orientados por dados de uso e negócio. Gerenciamento de ciclo de vida de feature flags.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Releases personalizados por segmento de usuário, região ou perfil. Experimentação A/B integrada ao processo de release. Decisões de release orientadas por métricas de negócio em tempo real.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="rod-release" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- RoD-2: Notify -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Notify</div>
+          <div class="subtitle">Manter stakeholders informados sobre incidentes e lançamentos</div>
+        </td>
+        <td class="complement-cell">
+          A notificação ativa e transparente sobre novidades, mudanças significativas de produto e incidentes em produção garante alinhamento com os stakeholders e fortalece a confiança na equipe de engenharia.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Comunicação de releases e incidentes informal e reativa. Usuários e stakeholders descobrem mudanças por acidente. Sem canal oficial de status do sistema.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> E-mails ou mensagens de release enviados manualmente após deploy. Status page básica para incidentes críticos. Stakeholders internos notificados antes de releases maiores.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Release notes automatizados gerados pelo pipeline. Notificações automáticas para canais de comunicação (Slack, Teams, e-mail). Status page atualizada em tempo real durante incidentes.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Notificações segmentadas por tipo de usuário/stakeholder. Changelog público ou interno atualizado automaticamente. Comunicação proativa de manutenções planejadas com antecedência.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Sistema de notificação personalizado e omnicanal. Relatórios executivos automatizados sobre frequência de releases e qualidade. Feedback loop dos stakeholders integrado ao planejamento.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="rod-notify" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- RoD-3: Measure -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Measure</div>
+          <div class="subtitle">Medir funcionalidades para oferecer valor com priorização</div>
+        </td>
+        <td class="complement-cell">
+          Medir o impacto real de funcionalidades entregues em produção, vinculando métricas técnicas a resultados de negócio, para orientar a priorização baseada em evidências e não em suposições.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Sem medição do impacto de features em produção. Decisões de produto baseadas em opiniões. Sem KPIs definidos para funcionalidades entregues.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Métricas básicas de adoção coletadas (page views, clicks). KPIs de produto definidos informalmente. Análise manual pós-release para features principais.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Hipóteses de negócio definidas antes do desenvolvimento. Instrumentação de analytics integrada ao pipeline de entrega. OKRs linkados a métricas de produto mensuráveis.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> A/B testing e experimentos controlados para validação de hipóteses. Funnel analytics detalhado por feature. Decisões de descontinuação de features baseadas em dados de uso.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Métricas de negócio em tempo real influenciam decisões de engenharia. ROI de features calculado automaticamente. Loop de feedback data-driven entre produto, engenharia e negócio totalmente estabelecido.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="rod-measure" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- RoD-4: Learn -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Learn</div>
+          <div class="subtitle">Aprendizado contínuo a partir de resultados multidisciplinares</div>
+        </td>
+        <td class="complement-cell">
+          Aprendendo e melhorando funcionalidades e resultados multidisciplinares a partir de cada ciclo de entrega, integrando o aprendizado ao próximo planejamento e criando uma cultura de experimentação segura.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Sem processo formal de retrospectiva ou aprendizado. Erros são repetidos por falta de registro. Melhorias dependem de iniciativas individuais. Sem cultura de experimentação.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Retrospectivas de sprint realizadas regularmente. Itens de ação gerados e acompanhados. Pós-mortem documentados e compartilhados com a equipe.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Ciclo de aprendizado (Build-Measure-Learn) formalizado. Conhecimento compartilhado entre equipes. Métricas de retrospectiva acompanhadas ao longo do tempo para verificar melhoria real.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Aprendizado multidisciplinar (produto, engenharia, operações) integrado. InnerSource e documentação viva como prática. Experimentações documentadas e resultados compartilhados amplamente.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Organização que aprende continuamente (learning organization). Contribuições a comunidades externas (open source, conferências). Cultura de inovação e segurança psicológica para experimentar e falhar rápido.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="rod-learn" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- RoD-5: Innovate -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Innovate</div>
+          <div class="subtitle">Liberar funcionalidades com evidências de confiabilidade</div>
+        </td>
+        <td class="complement-cell">
+          Promover a inovação contínua através da adoção de novas práticas, ferramentas e abordagens que aumentam a velocidade de entrega de valor mantendo altos padrões de qualidade e confiabilidade.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Inovação técnica não é estimulada. Adoção de novas ferramentas ocorre por iniciativa individual sem avaliação estruturada. Débito técnico alto e crescente sem plano de endereçamento.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Hackathons ou innovation days esporádicos. Proof of concepts realizados para tecnologias promissoras. Algum budget alocado para exploração técnica.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Processo formal de avaliação e adoção de tecnologias (tech radar). Innovation backlog mantido. Tempo dedicado à inovação técnica (20% time ou similar). Débito técnico gerenciado ativamente.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Inovação guiada por métricas de melhoria de fluxo. Automação de tarefas repetitivas como prioridade contínua. Contribuição para o ecossistema externo. Platform engineering como acelerador de inovação.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Cultura de inovação como diferencial competitivo. Contribuições significativas a projetos open source. Engenharia de plataforma avançada reduzindo cognitive load. Referência externa em práticas de engenharia.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="rod-innovate" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+      <!-- RoD-6: Decompose -->
+      <tr>
+        <td class="atividade-cell">
+          <div class="title">Decompose</div>
+          <div class="subtitle">Liberar funcionalidades incrementais com autonomia e confiança</div>
+        </td>
+        <td class="complement-cell">
+          Falhas operacionais identificadas que geram funcionalidades conhecidas que melhoram sistemas, plataformas e produtos. Capacidade de decompor épicos e features em entregas independentes e de alto valor.
+        </td>
+        <td class="criterios-cell">
+          <p><span class="nivel-label">1 – Inicial:</span> Features entregues como big-bang. Sem capacidade de decompor incrementalmente. Dependências entre equipes não gerenciadas. Releases grandes e arriscados são a norma.</p>
+          <p><span class="nivel-label">2 – Fundação Técnica:</span> Algumas features decompostas em stories menores. Práticas básicas de vertical slicing introduzidas. Dependências mapeadas manualmente no PI Planning.</p>
+          <p><span class="nivel-label">3 – Abordagem Consistente:</span> Decomposição vertical como prática consistente da equipe. MVPs e MMFs definidos para todas as features. Dependências gerenciadas proativamente. Capacidade de entregar valor a cada sprint.</p>
+          <p><span class="nivel-label">4 – Alta Eficiência Operacional:</span> Decomposição orientada por hypothesis-driven development. Capacidade de liberar partes de features para subgrupos de usuários. Independência de deploy entre serviços/equipes alcançada.</p>
+          <p><span class="nivel-label">5 – Excelência em Engenharia:</span> Arquitetura orientada a entregabilidade contínua. Strangler fig e outras técnicas avançadas para modernização incremental. Zero dependências bloqueantes entre equipes para release.</p>
+        </td>
+        <td class="pontuacao-cell">
+          <input class="score-input" type="number" min="1" max="5" step="1" data-id="rod-decompose" value="" placeholder="–" oninput="updateChart()">
+        </td>
+        <td><textarea class="comments-textarea" placeholder="Observações..."></textarea></td>
+      </tr>
+
+    </tbody>
+  </table>
+  </div><!-- /.card.assessment-table-wrap -->
+
+  <!-- ── FOOTER ── -->
+  <div class="footer">
+    <button class="btn btn-orange" onclick="generateAnalysis()">Gerar Análise</button>
+    <button class="btn btn-print" onclick="window.print()">Imprimir / Salvar PDF</button>
+    <button class="btn btn-reset" onclick="resetForm()">Limpar Pontuações</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       ANALYSIS SECTION
+       ══════════════════════════════════════════════════ -->
+  <div class="analysis-section card" id="analysisSection" style="display:none;">
+    <h2>Análise do Assessment</h2>
+
+    <!-- 1. CONSOLIDAÇÃO -->
+    <div class="analysis-block">
+      <h3>1. Consolidação dos Dados Coletados</h3>
+      <div class="analysis-block-body">
+        <table class="consolidation-table" id="consolidationTable">
+          <thead>
+            <tr>
+              <th style="width:130px;">Seção</th>
+              <th style="width:160px;">Atividade</th>
+              <th>Nível Atual</th>
+              <th style="width:220px;">Pontuação</th>
+              <th style="width:100px;">Status</th>
+            </tr>
+          </thead>
+          <tbody id="consolidationBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2. ANÁLISE -->
+    <div class="analysis-block">
+      <h3>2. Análise das Informações Obtidas — Aspectos com Pontuação ≤ 3</h3>
+      <div class="analysis-block-body">
+        <div class="analysis-cards" id="analysisCards"></div>
+      </div>
+    </div>
+
+    <!-- 3. PROPOSIÇÃO -->
+    <div class="analysis-block">
+      <h3>3. Proposição de Alternativas de Melhoria</h3>
+      <div class="analysis-block-body">
+        <div id="proposalCards"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── CHART SETUP ──
+  const labels = [
+    'Develop','Build','Test E2E','Stage','Confiabilidade CI',
+    'Deploy','Verify','Monitor','Respond','Observability',
+    'Release','Notify','Measure','Learn','Innovate','Decompose'
+  ];
+
+  const ids = [
+    'ci-develop','ci-build','ci-test','ci-stage','ci-reliability',
+    'cd-deploy','cd-verify','cd-monitor','cd-respond','cd-observability',
+    'rod-release','rod-notify','rod-measure','rod-learn','rod-innovate','rod-decompose'
+  ];
+
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  const radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Maturidade',
+        data: new Array(16).fill(0),
+        backgroundColor: 'rgba(43,171,188,0.18)',
+        borderColor: '#2AABBC',
+        borderWidth: 2,
+        pointBackgroundColor: '#F07A28',
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          min: 0,
+          max: 5,
+          ticks: {
+            stepSize: 1,
+            font: { size: 8 },
+            color: '#555'
+          },
+          pointLabels: { font: { size: 8 }, color: '#163440' },
+          grid: { color: '#C8E0E8' },
+          angleLines: { color: '#B8D8E0' }
+        }
+      },
+      plugins: {
+        legend: { display: false }
+      }
+    }
+  });
+
+  function updateChart() {
+    const data = ids.map(id => {
+      const el = document.querySelector(`[data-id="${id}"]`);
+      const v = parseFloat(el.value);
+      return (v >= 1 && v <= 5) ? v : 0;
+    });
+    radarChart.data.datasets[0].data = data;
+    radarChart.update();
+  }
+
+  function resetForm() {
+    document.querySelectorAll('.score-input').forEach(el => el.value = '');
+    document.querySelectorAll('.comments-textarea').forEach(el => el.value = '');
+    document.getElementById('artName').value = '';
+    document.getElementById('assessmentDate').value = '';
+    updateChart();
+  }
+
+  // Set today's date by default
+  document.getElementById('assessmentDate').valueAsDate = new Date();
+
+  // ══════════════════════════════════════════════
+  // ACTIVITY METADATA
+  // ══════════════════════════════════════════════
+  const activities = [
+    // id, label, section, current-level descriptions [idx 0=level1 … 4=level5], proposals per level
+    {
+      id: 'ci-develop', label: 'Develop', section: 'Continuous Integration',
+      levels: [
+        'Sem pipeline estruturado; deploys manuais e sem controle de versão padronizado.',
+        'Repositório compartilhado e pipelines básicos de CI criados com build e testes simples.',
+        'CI executado a cada commit; revisões de código e cobertura de testes acompanhadas.',
+        'Feature flags e trunk-based development adotados; lead time < 1 hora.',
+        'Pipeline totalmente otimizado; experimentação contínua e métricas avançadas de fluxo.'
+      ],
+      proposals: [
+        [ // level 1 → 2
+          { text: 'Implementar repositório Git centralizado com política básica de branching (ex.: GitFlow ou trunk-based).', pri: 'high' },
+          { text: 'Criar pipeline de CI mínimo com etapa de build e execução de testes unitários.', pri: 'high' },
+          { text: 'Definir responsável pelo pipeline e documentar o processo inicial.', pri: 'medium' }
+        ],
+        [ // level 2 → 3
+          { text: 'Configurar o pipeline para disparar a cada commit/PR, bloqueando merge em caso de falha.', pri: 'high' },
+          { text: 'Instituir prática de code review obrigatório antes do merge.', pri: 'high' },
+          { text: 'Medir e publicar cobertura de testes; definir meta mínima (ex.: 60%).', pri: 'medium' }
+        ],
+        [ // level 3 → 4
+          { text: 'Adotar trunk-based development e feature flags para desacoplar deploy de release.', pri: 'high' },
+          { text: 'Integrar análise estática de código (SonarQube, ESLint, etc.) ao pipeline.', pri: 'medium' },
+          { text: 'Reduzir lead time de commit para produção para menos de 1 hora.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'ci-build', label: 'Build', section: 'Continuous Integration',
+      levels: [
+        'Integrações raras; build executado manualmente; falhas não são prioritárias.',
+        'Build automatizado básico; testes unitários executados; taxa de sucesso monitorada informalmente.',
+        'Todo commit dispara build; política de "build verde primeiro"; testes unitários e de integração.',
+        'Build em < 10 min; cobertura > 80%; artefatos versionados e imutáveis.',
+        'Build com paralelização e caching; zero tolerância a builds quebrados; pipeline multi-estágio.'
+      ],
+      proposals: [
+        [
+          { text: 'Configurar ferramenta de CI (GitHub Actions, Jenkins, GitLab CI) para builds automáticos.', pri: 'high' },
+          { text: 'Adicionar testes unitários básicos ao pipeline e exibir resultados no PR.', pri: 'high' },
+          { text: 'Criar alerta automático em caso de falha de build para o time.', pri: 'medium' }
+        ],
+        [
+          { text: 'Estabelecer política de "build verde obrigatório" antes de qualquer merge.', pri: 'high' },
+          { text: 'Expandir testes para cobrir módulos de integração críticos.', pri: 'high' },
+          { text: 'Monitorar taxa de sucesso de build semanalmente em reunião de equipe.', pri: 'low' }
+        ],
+        [
+          { text: 'Otimizar pipeline para concluir em menos de 10 minutos (paralelização, caching).', pri: 'high' },
+          { text: 'Garantir cobertura de testes acima de 80% nos módulos críticos.', pri: 'medium' },
+          { text: 'Versionar artefatos de build e torná-los imutáveis para rastreabilidade.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'ci-test', label: 'Test End-to-End', section: 'Continuous Integration',
+      levels: [
+        'Testes E2E manuais e esporádicos; ambiente de teste muito diferente de produção.',
+        'Ambiente de homologação disponível; testes E2E parcialmente automatizados para fluxos críticos.',
+        'Ambiente paritário com produção; testes E2E automatizados como gate de promoção.',
+        'Testes E2E no pipeline com execução paralela; testes de contrato em uso.',
+        'Pirâmide de testes otimizada; ambiente efêmero por PR; qualidade como responsabilidade coletiva.'
+      ],
+      proposals: [
+        [
+          { text: 'Criar ambiente de homologação isolado e documentar diferenças em relação a produção.', pri: 'high' },
+          { text: 'Automatizar os 3 fluxos mais críticos com ferramenta de E2E (Cypress, Playwright, Selenium).', pri: 'high' },
+          { text: 'Incluir execução dos testes E2E como etapa obrigatória no pipeline de release.', pri: 'medium' }
+        ],
+        [
+          { text: 'Garantir paridade de configuração entre staging e produção via IaC.', pri: 'high' },
+          { text: 'Ampliar cobertura E2E para todos os happy paths e principais casos negativos.', pri: 'medium' },
+          { text: 'Implementar gestão de dados de teste (fixtures, factories) para estabilizar os testes.', pri: 'medium' }
+        ],
+        [
+          { text: 'Paralelizar execução dos testes E2E para reduzir tempo de feedback.', pri: 'high' },
+          { text: 'Adotar contract testing (Pact) para validar integrações entre serviços.', pri: 'medium' },
+          { text: 'Implementar ambientes efêmeros por pull request para isolamento de testes.', pri: 'low' }
+        ]
+      ]
+    },
+    {
+      id: 'ci-stage', label: 'Stage', section: 'Continuous Integration',
+      levels: [
+        'Não há ambiente de staging; validações ocorrem diretamente em produção.',
+        'Staging existe mas diverge de produção; promoção de artefatos feita manualmente.',
+        'Staging com paridade para componentes principais; processo documentado; testes de aceitação sistemáticos.',
+        'Staging provisionado via IaC; promoção automática após aprovação; dados anonimizados de produção.',
+        'Staging totalmente automatizado com validações de segurança, performance e compliance.'
+      ],
+      proposals: [
+        [
+          { text: 'Provisionar ambiente de staging dedicado e documentar suas configurações.', pri: 'high' },
+          { text: 'Criar checklist de validação manual a ser executado antes de promover para produção.', pri: 'medium' },
+          { text: 'Iniciar mapeamento das divergências de configuração em relação à produção.', pri: 'medium' }
+        ],
+        [
+          { text: 'Alinhar configurações de staging com produção usando Infrastructure as Code (Terraform, Ansible).', pri: 'high' },
+          { text: 'Automatizar a promoção de artefatos do pipeline de CI para staging.', pri: 'high' },
+          { text: 'Executar suite de testes de aceitação de forma sistemática em staging antes de cada release.', pri: 'medium' }
+        ],
+        [
+          { text: 'Implementar pipeline automatizado de promoção staging → produção com gate de aprovação.', pri: 'high' },
+          { text: 'Utilizar dados anonimizados de produção para popular o ambiente de staging.', pri: 'medium' },
+          { text: 'Adicionar testes de performance e segurança ao pipeline de staging.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'ci-reliability', label: 'Confiabilidade da Integração', section: 'Continuous Integration',
+      levels: [
+        'Sem métricas de confiabilidade; falhas descobertas tardiamente; sem rastreabilidade.',
+        'Taxa de sucesso de build e tempo de ciclo começam a ser coletados; alertas básicos existem.',
+        'DORA metrics básicas medidas; dashboard de CI disponível; retrospectivas incluem métricas de pipeline.',
+        'Todas as DORA metrics rastreadas; SLOs do pipeline definidos; análise de causa raiz estruturada.',
+        'Métricas preditivas e alertas proativos; melhoria contínua orientada por dados; benchmarking.'
+      ],
+      proposals: [
+        [
+          { text: 'Habilitar coleta de métricas básicas no servidor de CI (taxa de sucesso, tempo médio de build).', pri: 'high' },
+          { text: 'Configurar alertas automáticos de falha de build para o canal de comunicação da equipe.', pri: 'high' },
+          { text: 'Criar rastreabilidade entre commits e deploys com tags ou release notes automáticos.', pri: 'medium' }
+        ],
+        [
+          { text: 'Implementar medição das 4 DORA metrics: deployment frequency, lead time, MTTR e change failure rate.', pri: 'high' },
+          { text: 'Criar dashboard de CI visível para toda a equipe (ex.: Grafana, Datadog, CI nativo).', pri: 'medium' },
+          { text: 'Incluir revisão das métricas de pipeline nas retrospectivas de sprint.', pri: 'low' }
+        ],
+        [
+          { text: 'Definir SLOs para o pipeline (ex.: "95% dos builds em < 10 min") e monitorá-los.', pri: 'high' },
+          { text: 'Estruturar processo de análise de causa raiz para falhas de pipeline recorrentes.', pri: 'medium' },
+          { text: 'Realizar trend analysis mensal das métricas para identificar regressões.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'cd-deploy', label: 'Deploy', section: 'Continuous Deployment',
+      levels: [
+        'Deploys manuais, raros e de alto risco; rollback manual sem procedimento documentado.',
+        'Scripts básicos de deploy; deploys mensais/por sprint; checklist documentado; rollback manual.',
+        'Pipeline de deploy automatizado; deploys semanais; aprovações formais; rollback automatizado.',
+        'Deploy sob demanda ou automatizado; blue/green ou canary em uso; MTTR baixo.',
+        'CD contínuo com validação automática pós-deploy; múltiplos deploys por dia; zero-downtime.'
+      ],
+      proposals: [
+        [
+          { text: 'Criar scripts de deploy reproduzíveis e documentar o processo em um runbook.', pri: 'high' },
+          { text: 'Implementar procedimento de rollback documentado e testado.', pri: 'high' },
+          { text: 'Reduzir janelas de manutenção realizando deploys fora do horário de pico inicialmente.', pri: 'medium' }
+        ],
+        [
+          { text: 'Automatizar o pipeline de deploy para produção com gate de aprovação humana.', pri: 'high' },
+          { text: 'Aumentar frequência de deploys para pelo menos semanal.', pri: 'high' },
+          { text: 'Implementar rollback automatizado em caso de falha pós-deploy.', pri: 'medium' }
+        ],
+        [
+          { text: 'Adotar estratégia de blue/green ou canary deployment para reduzir risco.', pri: 'high' },
+          { text: 'Permitir deploy sob demanda (one-click ou totalmente automatizado).', pri: 'medium' },
+          { text: 'Medir e reduzir MTTR (Mean Time to Recovery) abaixo de 1 hora.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'cd-verify', label: 'Verify', section: 'Continuous Deployment',
+      levels: [
+        'Verificação pós-deploy manual e inconsistente; problemas descobertos pelos usuários.',
+        'Smoke tests manuais; checklist documentado; monitoramento básico de disponibilidade.',
+        'Smoke tests automatizados; healthchecks monitorados; alertas configurados pós-deploy.',
+        'Suite completa de testes automáticos pós-deploy; gate automático de rollback por degradação.',
+        'Verificação inteligente com análise de anomalias; progressive delivery com validação contínua.'
+      ],
+      proposals: [
+        [
+          { text: 'Criar checklist formal de verificação pós-deploy e torná-lo obrigatório.', pri: 'high' },
+          { text: 'Configurar monitoramento básico de disponibilidade (uptime check) para os serviços principais.', pri: 'high' },
+          { text: 'Implementar smoke tests manuais cobrindo os 5 fluxos mais críticos.', pri: 'medium' }
+        ],
+        [
+          { text: 'Automatizar smoke tests para execução imediata após cada deploy.', pri: 'high' },
+          { text: 'Configurar healthchecks em todos os endpoints críticos com alertas automáticos.', pri: 'high' },
+          { text: 'Integrar resultado dos testes de verificação ao pipeline (bloquear rollout em caso de falha).', pri: 'medium' }
+        ],
+        [
+          { text: 'Implementar comparação automática de métricas pré e pós-deploy com gate de rollback.', pri: 'high' },
+          { text: 'Ampliar suite de verificação para cobrir performance e integrações externas.', pri: 'medium' },
+          { text: 'Adotar progressive delivery (canary analysis) integrado à verificação automática.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'cd-monitor', label: 'Monitor', section: 'Continuous Deployment',
+      levels: [
+        'Monitoramento ausente ou apenas de disponibilidade; incidentes descobertos pelos usuários.',
+        'Monitoramento básico de infra; logs centralizados; alertas de disponibilidade; on-call informal.',
+        'Métricas de aplicação monitoradas; dashboards por serviço; SLOs definidos; on-call formal com runbooks.',
+        'Observabilidade completa (métricas, logs, traces); MTTR < 30 min; detecção proativa de anomalias.',
+        'AIOps e detecção preditiva; correlação automática de incidentes; cultura de SRE estabelecida.'
+      ],
+      proposals: [
+        [
+          { text: 'Centralizar logs de todos os serviços em uma plataforma unificada (ELK, Loki, CloudWatch).', pri: 'high' },
+          { text: 'Configurar monitoramento de CPU, memória, disco e disponibilidade dos servidores principais.', pri: 'high' },
+          { text: 'Definir on-call informal com escalonamento básico para incidentes críticos.', pri: 'medium' }
+        ],
+        [
+          { text: 'Instrumentar aplicação com métricas de negócio (latência, taxa de erros, throughput).', pri: 'high' },
+          { text: 'Criar dashboards por serviço e torná-los visíveis para toda a equipe.', pri: 'medium' },
+          { text: 'Documentar runbooks para os 10 alertas mais frequentes e treinar o time de on-call.', pri: 'high' }
+        ],
+        [
+          { text: 'Implementar os 3 pilares de observabilidade: métricas, logs e tracing distribuído correlacionados.', pri: 'high' },
+          { text: 'Definir SLOs por serviço e configurar alertas baseados em error budget.', pri: 'high' },
+          { text: 'Reduzir MTTR para menos de 30 minutos através de automação de diagnóstico.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'cd-respond', label: 'Respond', section: 'Continuous Deployment',
+      levels: [
+        'Resposta reativa e desorganizada; sem processo formal; sem pós-mortem.',
+        'Processo básico documentado; responsáveis on-call definidos; pós-mortem para incidentes maiores.',
+        'Severidade categorizada (P1–P4); SLAs de resposta definidos; pós-mortem blameless para P1/P2.',
+        'Runbooks automatizados; MTTR reduzido; game days regulares; análise de causa raiz no backlog.',
+        'Auto-remediação; chaos engineering; cultura de aprendizado; compartilhamento público de aprendizados.'
+      ],
+      proposals: [
+        [
+          { text: 'Documentar e divulgar o processo básico de resposta a incidentes (quem acionar, como comunicar).', pri: 'high' },
+          { text: 'Definir escala de on-call formal com contatos e responsabilidades claras.', pri: 'high' },
+          { text: 'Iniciar prática de pós-mortem para incidentes de alta severidade (P1).', pri: 'medium' }
+        ],
+        [
+          { text: 'Implementar sistema de gestão de incidentes com categorização de severidade (P1–P4) e SLAs.', pri: 'high' },
+          { text: 'Criar status page (interna ou pública) para comunicação de incidentes em tempo real.', pri: 'medium' },
+          { text: 'Realizar pós-mortem blameless para todos os incidentes P1 e P2 com ações de follow-up.', pri: 'high' }
+        ],
+        [
+          { text: 'Automatizar diagnóstico e resolução dos incidentes mais comuns via runbooks executáveis.', pri: 'high' },
+          { text: 'Realizar game days trimestrais para testar resposta a falhas simuladas.', pri: 'medium' },
+          { text: 'Integrar ações de follow-up de pós-mortem ao backlog com prioridade visível.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'cd-observability', label: 'Observability', section: 'Continuous Deployment',
+      levels: [
+        'Sem instrumentação; diagnóstico depende de acesso ao servidor; logs não estruturados.',
+        'Logs centralizados; métricas básicas coletadas; algum tracing manual; APM básico.',
+        'Três pilares implementados; correlação possível via trace ID; dashboards padronizados; SLIs instrumentados.',
+        'Observabilidade como código; tracing distribuído completo; profiling em produção.',
+        'Observabilidade shift-left; RUM integrado; análise de negócio derivada de dados de observabilidade.'
+      ],
+      proposals: [
+        [
+          { text: 'Implementar logs estruturados (JSON) e centralizá-los em uma plataforma de busca.', pri: 'high' },
+          { text: 'Adicionar uma ferramenta de APM (Datadog, New Relic, Dynatrace) para rastreamento básico.', pri: 'high' },
+          { text: 'Instrumentar os endpoints críticos com métricas de latência e taxa de erros.', pri: 'medium' }
+        ],
+        [
+          { text: 'Implementar tracing distribuído (OpenTelemetry) correlacionando logs, métricas e traces por trace ID.', pri: 'high' },
+          { text: 'Padronizar dashboards de serviço incluindo os SLIs definidos.', pri: 'medium' },
+          { text: 'Criar SLIs para cada serviço crítico e instrumentá-los diretamente no código.', pri: 'high' }
+        ],
+        [
+          { text: 'Definir observabilidade como código — instrumentação versionada junto com o serviço.', pri: 'high' },
+          { text: 'Implementar tracing completo end-to-end cobrindo 100% das chamadas entre serviços.', pri: 'medium' },
+          { text: 'Habilitar profiling contínuo em produção para identificar gargalos de performance.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'rod-release', label: 'Release', section: 'Release on Demand',
+      levels: [
+        'Releases raros, planejados com meses de antecedência; big-bang deployments de alto risco.',
+        'Releases por sprint; feature flags básicos; processo de aprovação formal; notas de release.',
+        'Releases desacoplados de deploys via feature toggles; ativação por % de usuários; rollback instantâneo.',
+        'Release on demand real: ativação/desativação sem novo deploy; releases orientados por dados.',
+        'Releases personalizados por segmento; A/B testing integrado; decisões por métricas em tempo real.'
+      ],
+      proposals: [
+        [
+          { text: 'Implementar feature flags básicos para desacoplar o deploy do release de funcionalidades.', pri: 'high' },
+          { text: 'Reduzir o escopo dos releases para ciclos menores (sprint ou quinzenal).', pri: 'high' },
+          { text: 'Documentar e executar processo formal de aprovação e notas de release.', pri: 'medium' }
+        ],
+        [
+          { text: 'Expandir uso de feature flags para que qualquer funcionalidade possa ser ativada/desativada em produção.', pri: 'high' },
+          { text: 'Implementar ativação gradual (canary release) para subconjuntos de usuários.', pri: 'medium' },
+          { text: 'Automatizar geração de notas de release a partir de commits/PRs.', pri: 'low' }
+        ],
+        [
+          { text: 'Implementar sistema de gerenciamento de feature flags com ciclo de vida (LaunchDarkly, Unleash, etc.).', pri: 'high' },
+          { text: 'Vincular decisões de release a métricas de uso e negócio coletadas em produção.', pri: 'medium' },
+          { text: 'Definir processo de limpeza de feature flags obsoletos para reduzir débito técnico.', pri: 'low' }
+        ]
+      ]
+    },
+    {
+      id: 'rod-notify', label: 'Notify', section: 'Release on Demand',
+      levels: [
+        'Comunicação informal e reativa; stakeholders descobrem mudanças por acidente.',
+        'E-mails/mensagens de release manuais; status page básica; notificação prévia para releases maiores.',
+        'Release notes automáticos; notificações automáticas por canal; status page em tempo real.',
+        'Notificações segmentadas; changelog automático; comunicação proativa de manutenções planejadas.',
+        'Sistema omnicanal personalizado; relatórios executivos automáticos; feedback integrado ao planejamento.'
+      ],
+      proposals: [
+        [
+          { text: 'Criar canal oficial de comunicação de releases e incidentes (Slack, Teams, e-mail).', pri: 'high' },
+          { text: 'Publicar status page básica (Atlassian Statuspage, Cachet) para incidentes críticos.', pri: 'medium' },
+          { text: 'Notificar stakeholders principais antes de qualquer release de alto impacto.', pri: 'medium' }
+        ],
+        [
+          { text: 'Automatizar envio de release notes para os canais de comunicação após cada deploy.', pri: 'high' },
+          { text: 'Integrar status page à ferramenta de monitoramento para atualização automática.', pri: 'medium' },
+          { text: 'Padronizar template de comunicação de releases para toda a equipe.', pri: 'low' }
+        ],
+        [
+          { text: 'Segmentar notificações por perfil de stakeholder (técnico vs. negócio).', pri: 'medium' },
+          { text: 'Comunicar manutenções planejadas com pelo menos 48 horas de antecedência via múltiplos canais.', pri: 'high' },
+          { text: 'Publicar changelog público ou interno atualizado automaticamente a partir do histórico de commits.', pri: 'low' }
+        ]
+      ]
+    },
+    {
+      id: 'rod-measure', label: 'Measure', section: 'Release on Demand',
+      levels: [
+        'Sem medição de impacto de features em produção; decisões baseadas em opinião.',
+        'Métricas básicas de adoção coletadas; KPIs definidos informalmente; análise manual pós-release.',
+        'Hipóteses definidas antes do desenvolvimento; analytics integrado ao pipeline; OKRs linkados a métricas.',
+        'A/B testing e experimentos controlados; funnel analytics detalhado; decisões de descontinuação baseadas em dados.',
+        'Métricas de negócio em tempo real influenciam decisões de engenharia; ROI calculado automaticamente.'
+      ],
+      proposals: [
+        [
+          { text: 'Instrumentar as principais funcionalidades com eventos de analytics (Google Analytics, Mixpanel, Amplitude).', pri: 'high' },
+          { text: 'Definir KPIs para as 5 funcionalidades mais críticas do produto.', pri: 'high' },
+          { text: 'Realizar análise de adoção mensalmente e compartilhar com o time.', pri: 'medium' }
+        ],
+        [
+          { text: 'Exigir definição de hipótese e métrica de sucesso antes de iniciar desenvolvimento de qualquer feature.', pri: 'high' },
+          { text: 'Linkar OKRs do produto a métricas mensuráveis rastreadas automaticamente.', pri: 'medium' },
+          { text: 'Criar dashboard de produto com métricas por funcionalidade visível para toda a equipe.', pri: 'medium' }
+        ],
+        [
+          { text: 'Implementar plataforma de A/B testing para validação de hipóteses com dados reais.', pri: 'high' },
+          { text: 'Mapear funnel completo de adoção de cada feature e identificar pontos de abandono.', pri: 'medium' },
+          { text: 'Criar processo de revisão e descontinuação de features com baixo uso baseado em dados.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'rod-learn', label: 'Learn', section: 'Release on Demand',
+      levels: [
+        'Sem processo formal de aprendizado; erros são repetidos; sem cultura de experimentação.',
+        'Retrospectivas regulares; itens de ação acompanhados; pós-mortem documentados.',
+        'Ciclo Build-Measure-Learn formalizado; conhecimento compartilhado entre equipes; métricas de melhoria acompanhadas.',
+        'Aprendizado multidisciplinar integrado; InnerSource e documentação viva como prática.',
+        'Organização que aprende continuamente; contribuições externas; cultura de inovação e segurança psicológica.'
+      ],
+      proposals: [
+        [
+          { text: 'Implementar retrospectivas de sprint regulares com formato estruturado e itens de ação registrados.', pri: 'high' },
+          { text: 'Criar base de conhecimento centralizada para documentar aprendizados e decisões técnicas.', pri: 'medium' },
+          { text: 'Acompanhar itens de ação de retrospectivas anteriores em cada reunião.', pri: 'medium' }
+        ],
+        [
+          { text: 'Formalizar o ciclo Build-Measure-Learn como processo padrão de desenvolvimento de funcionalidades.', pri: 'high' },
+          { text: 'Promover sessões de compartilhamento de conhecimento entre equipes (tech talks, guilds).', pri: 'medium' },
+          { text: 'Medir a taxa de conclusão de itens de retrospectiva para verificar melhoria real.', pri: 'low' }
+        ],
+        [
+          { text: 'Integrar aprendizados de produto, engenharia e operações em um ciclo de melhoria unificado.', pri: 'high' },
+          { text: 'Adotar práticas de InnerSource para reutilização e contribuição entre equipes.', pri: 'medium' },
+          { text: 'Manter documentação viva (ADRs, runbooks) versionada junto com o código.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'rod-innovate', label: 'Innovate', section: 'Release on Demand',
+      levels: [
+        'Inovação técnica não estimulada; adoção de novas ferramentas sem avaliação estruturada; débito técnico crescente.',
+        'Hackathons esporádicos; PoCs realizados; algum budget para exploração técnica.',
+        'Tech radar formal; innovation backlog; 20% time para inovação; débito técnico gerenciado.',
+        'Inovação guiada por métricas de fluxo; automação contínua de tarefas repetitivas; platform engineering.',
+        'Cultura de inovação como diferencial; contribuições open source; plataforma avançada reduzindo cognitive load.'
+      ],
+      proposals: [
+        [
+          { text: 'Reservar tempo dedicado à inovação técnica (ex.: 10% do capacity da equipe).', pri: 'medium' },
+          { text: 'Criar processo estruturado para avaliação e adoção de novas tecnologias (PoC + critérios).', pri: 'medium' },
+          { text: 'Inventariar e priorizar débitos técnicos críticos no backlog do produto.', pri: 'high' }
+        ],
+        [
+          { text: 'Implementar tech radar da equipe para categorizar tecnologias (adotar, avaliar, suspender, abandonar).', pri: 'medium' },
+          { text: 'Formalizar innovation backlog com priorização regular.', pri: 'medium' },
+          { text: 'Estabelecer política de endereçamento de débito técnico (ex.: 20% do sprint dedicado).', pri: 'high' }
+        ],
+        [
+          { text: 'Criar equipe ou função de platform engineering para reduzir carga cognitiva dos times de produto.', pri: 'high' },
+          { text: 'Guiar iniciativas de inovação por métricas de melhoria de fluxo (lead time, DORA).', pri: 'medium' },
+          { text: 'Automatizar tarefas repetitivas identificadas nas retrospectivas como gargalos recorrentes.', pri: 'medium' }
+        ]
+      ]
+    },
+    {
+      id: 'rod-decompose', label: 'Decompose', section: 'Release on Demand',
+      levels: [
+        'Features entregues como big-bang; sem decomposição incremental; dependências não gerenciadas.',
+        'Algumas features decompostas em stories; vertical slicing introduzido; dependências mapeadas no PI Planning.',
+        'Decomposição vertical consistente; MVPs e MMFs definidos; dependências gerenciadas proativamente.',
+        'Decomposição orientada por hypothesis-driven development; independência de deploy entre serviços.',
+        'Arquitetura orientada a entregabilidade; strangler fig para modernização; zero dependências bloqueantes.'
+      ],
+      proposals: [
+        [
+          { text: 'Treinar a equipe em técnicas de vertical slicing e quebra de features em stories independentes.', pri: 'high' },
+          { text: 'Mapear e tornar visíveis todas as dependências entre equipes no backlog.', pri: 'medium' },
+          { text: 'Comprometer-se a nunca iniciar uma feature sem antes decompô-la em entregáveis menores.', pri: 'medium' }
+        ],
+        [
+          { text: 'Adotar o conceito de MMF (Minimum Marketable Feature) como padrão de definição de features.', pri: 'high' },
+          { text: 'Implementar PI Planning com foco em reduzir dependências bloqueantes entre equipes.', pri: 'medium' },
+          { text: 'Garantir que cada sprint entregue ao menos um incremento de valor para o usuário.', pri: 'high' }
+        ],
+        [
+          { text: 'Aplicar hypothesis-driven development: cada feature como experimento com hipótese mensurável.', pri: 'high' },
+          { text: 'Evoluir arquitetura para permitir deploy independente entre serviços (desacoplamento via API/eventos).', pri: 'medium' },
+          { text: 'Usar feature flags para liberar partes de features para subgrupos de usuários progressivamente.', pri: 'medium' }
+        ]
+      ]
+    }
+  ];
+
+  // ══════════════════════════════════════════════
+  // GENERATE ANALYSIS
+  // ══════════════════════════════════════════════
+  function generateAnalysis() {
+    const scores = {};
+    ids.forEach(id => {
+      const el = document.querySelector(`[data-id="${id}"]`);
+      const v = parseFloat(el.value);
+      scores[id] = (v >= 1 && v <= 5) ? Math.round(v) : null;
+    });
+
+    const hasAny = Object.values(scores).some(v => v !== null);
+    if (!hasAny) {
+      alert('Preencha ao menos uma pontuação antes de gerar a análise.');
+      return;
+    }
+
+    buildConsolidation(scores);
+    buildAnalysis(scores);
+    buildProposals(scores);
+
+    const section = document.getElementById('analysisSection');
+    section.style.display = 'block';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── Pill helper ──
+  function scorePill(v) {
+    if (v === null) return '<span class="score-na">N/A</span>';
+    const map = { 1: ['pill-critical','Crítico (1)'], 2: ['pill-warning','Atenção (2)'], 3: ['pill-moderate','Moderado (3)'], 4: ['pill-ok','Bom (4)'], 5: ['pill-excellent','Excelente (5)'] };
+    return `<span class="pill ${map[v][0]}">${map[v][1]}</span>`;
+  }
+
+  function scoreBarHTML(v) {
+    if (v === null) return '<span class="score-na">—</span>';
+    const pct = (v / 5) * 100;
+    return `<div class="score-bar-wrap">
+      <span class="score-val" style="color:${['','#E8682C','#F07A28','#C4A400','#2B8CAC','#163440'][v]}">${v}</span>
+      <div class="score-bar-bg"><div class="score-bar-fill bar-${v}" style="width:${pct}%"></div></div>
+    </div>`;
+  }
+
+  // ── 1. CONSOLIDATION ──
+  function buildConsolidation(scores) {
+    const sections = [
+      { name: 'Continuous Integration', actIds: ['ci-develop','ci-build','ci-test','ci-stage','ci-reliability'] },
+      { name: 'Continuous Deployment',  actIds: ['cd-deploy','cd-verify','cd-monitor','cd-respond','cd-observability'] },
+      { name: 'Release on Demand',      actIds: ['rod-release','rod-notify','rod-measure','rod-learn','rod-innovate','rod-decompose'] }
+    ];
+
+    let html = '';
+    let globalSum = 0, globalCount = 0;
+
+    sections.forEach(sec => {
+      html += `<tr class="section-sep"><td colspan="5">${sec.name}</td></tr>`;
+      let secSum = 0, secCount = 0;
+
+      sec.actIds.forEach(id => {
+        const act = activities.find(a => a.id === id);
+        const v   = scores[id];
+        const lvl = v !== null ? act.levels[v - 1] : '—';
+        if (v !== null) { secSum += v; secCount++; globalSum += v; globalCount++; }
+        html += `<tr>
+          <td>${sec.name}</td>
+          <td><strong>${act.label}</strong></td>
+          <td style="font-size:10px;color:#444;">${v !== null ? lvl : '<em style="color:#aaa">Não avaliado</em>'}</td>
+          <td>${scoreBarHTML(v)}</td>
+          <td>${scorePill(v)}</td>
+        </tr>`;
+      });
+
+      const secAvg = secCount > 0 ? (secSum / secCount).toFixed(1) : '—';
+      html += `<tr class="avg-row"><td colspan="3" style="text-align:right;padding-right:12px;">Média — ${sec.name}</td><td>${scoreBarHTML(secCount > 0 ? Math.round(secSum/secCount) : null)}</td><td><strong>${secAvg}</strong></td></tr>`;
+    });
+
+    const globalAvg = globalCount > 0 ? (globalSum / globalCount).toFixed(1) : '—';
+    html += `<tr class="avg-row"><td colspan="3" style="text-align:right;padding-right:12px;background:#0f2A35 !important;">Média Geral</td><td style="background:#0f2A35 !important;">${scoreBarHTML(globalCount > 0 ? Math.round(globalSum/globalCount) : null)}</td><td style="background:#0f2A35 !important;font-size:14px;"><strong>${globalAvg}</strong></td></tr>`;
+
+    document.getElementById('consolidationBody').innerHTML = html;
+  }
+
+  // ── 2. ANALYSIS (scores ≤ 3) ──
+  function buildAnalysis(scores) {
+    const issues = activities.filter(a => scores[a.id] !== null && scores[a.id] <= 3);
+    const container = document.getElementById('analysisCards');
+
+    if (issues.length === 0) {
+      container.innerHTML = '<div class="no-issues">✓ Parabéns! Todos os aspectos avaliados atingiram pontuação superior a 3.</div>';
+      return;
+    }
+
+    // Sort: lowest score first
+    issues.sort((a, b) => scores[a.id] - scores[b.id]);
+
+    let html = `<p style="font-size:11px;color:#555;margin-bottom:12px;">
+      Foram identificados <strong>${issues.length}</strong> aspecto(s) com pontuação ≤ 3, indicando oportunidades de melhoria prioritárias.
+    </p>`;
+
+    issues.forEach(act => {
+      const v = scores[act.id];
+      const lvlDesc = act.levels[v - 1];
+      const nextLvl = v < 5 ? act.levels[v] : null;
+      html += `
+        <div class="analysis-card score-${v}">
+          <div class="analysis-card-header">
+            <div class="analysis-card-title">${act.label}</div>
+            <span class="analysis-card-section">${act.section}</span>
+            ${scorePill(v)}
+          </div>
+          <div class="analysis-card-body">
+            <strong>Situação atual (Nível ${v}):</strong> ${lvlDesc}
+            ${nextLvl ? `<br><br><strong>Estado esperado (Nível ${v+1}):</strong> ${nextLvl}` : ''}
+          </div>
+        </div>`;
+    });
+
+    container.innerHTML = html;
+  }
+
+  // ── 3. PROPOSALS ──
+  function buildProposals(scores) {
+    const issues = activities.filter(a => scores[a.id] !== null && scores[a.id] <= 3);
+    const container = document.getElementById('proposalCards');
+
+    if (issues.length === 0) {
+      container.innerHTML = '<div class="no-issues">Nenhuma alternativa de melhoria necessária para os aspectos avaliados.</div>';
+      return;
+    }
+
+    issues.sort((a, b) => scores[a.id] - scores[b.id]);
+
+    const priLabel = { high: ['pri-high','Alta'], medium: ['pri-medium','Média'], low: ['pri-low','Baixa'] };
+
+    let html = '';
+    issues.forEach(act => {
+      const v = scores[act.id];
+      const propList = act.proposals[v - 1] || [];
+      const actions = propList.map(p => {
+        const [cls, lbl] = priLabel[p.pri];
+        return `<li>${p.text} <span class="priority-badge ${cls}">Prioridade ${lbl}</span></li>`;
+      }).join('');
+
+      html += `
+        <div class="proposal-card">
+          <div class="proposal-card-header">
+            <div class="activity-name">${act.label}</div>
+            <span class="section-tag">${act.section}</span>
+            ${scorePill(v)}
+          </div>
+          <div class="proposal-card-body">
+            <div class="proposal-current">
+              <strong>Nível atual (${v}):</strong> ${act.levels[v - 1]}
+            </div>
+            <p style="font-size:11px;font-weight:700;color:#163440;margin-bottom:6px;">
+              Ações recomendadas para evoluir do Nível ${v} para o Nível ${v < 5 ? v+1 : 5}:
+            </p>
+            <ul class="proposal-actions">${actions}</ul>
+          </div>
+        </div>`;
+    });
+
+    container.innerHTML = html;
+  }
+</script>
+</body>
+</html>
